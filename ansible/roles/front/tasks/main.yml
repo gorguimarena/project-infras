@@ -1,0 +1,57 @@
+---
+- name: Install Nginx and Certbot
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: true
+
+- name: Ensure Nginx is enabled and started
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Deploy MediShop Nginx site config
+  ansible.builtin.template:
+    src: medishop.conf.j2
+    dest: /etc/nginx/sites-available/medishop.conf
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable MediShop site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/medishop.conf
+    dest: /etc/nginx/sites-enabled/medishop.conf
+    state: link
+  notify: Reload Nginx
+
+- name: Disable default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Create app deploy directory
+  ansible.builtin.file:
+    path: /opt/medishop/front
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Obtain / renew Let's Encrypt certificate
+  ansible.builtin.command:
+    cmd: >-
+      certbot --nginx
+      -d {{ domain_name }}
+      --non-interactive
+      --agree-tos
+      -m {{ certbot_email }}
+      --redirect
+  when: enable_certbot | bool
+  changed_when: true
+  register: certbot_result
+  failed_when: certbot_result.rc not in [0, 1]

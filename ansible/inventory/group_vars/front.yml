@@ -1,0 +1,5 @@
+---
+# URL API vue depuis le Front (réseau privé VPC)
+# Remplie après terraform apply / inventory generation
+back_private_ip: "{{ hostvars[groups['back'][0]]['ansible_host'] | default('10.0.2.10') }}"
+api_upstream: "http://{{ back_private_ip }}:{{ back_app_port }}"

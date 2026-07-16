@@ -1,0 +1,31 @@
+---
+docker_users:
+  - ubuntu
+
+# Registre d'images (surcharge via CI / secrets)
+docker_registry: docker.io
+docker_namespace: "{{ lookup('env', 'DOCKER_NAMESPACE') | default('medishop', true) }}"
+
+front_image: "{{ docker_namespace }}/medishop-front"
+back_image: "{{ docker_namespace }}/medishop-back"
+front_image_tag: latest
+back_image_tag: latest
+
+front_container_name: medishop-front
+back_container_name: medishop-back
+db_container_name: medishop-db
+
+front_app_port: 3000
+back_app_port: 3000
+db_port: 5432
+
+# Postgres (partagé — mot de passe via env / vault)
+postgres_db: medishop
+postgres_user: medishop
+postgres_password: "{{ lookup('env', 'POSTGRES_PASSWORD') | default('change-me-in-production', true) }}"
+postgres_image: postgres:16-alpine
+
+# Domaine (Front / Nginx / Certbot)
+domain_name: "{{ lookup('env', 'DOMAIN_NAME') | default('example.com', true) }}"
+certbot_email: "{{ lookup('env', 'CERTBOT_EMAIL') | default('admin@example.com', true) }}"
+enable_certbot: false

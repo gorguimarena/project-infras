@@ -1,0 +1,36 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Secrets / keys
+id_rsa*
+*.pem
+.env
+.env.*
+!.env.example
+
+# Ansible
+ansible/inventory/hosts.yml
+ansible/inventory/hosts.ini
+ansible/inventory/ssh.cfg
+*.retry
+
+# Node
+node_modules/
+.next/
+dist/
+coverage/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.log

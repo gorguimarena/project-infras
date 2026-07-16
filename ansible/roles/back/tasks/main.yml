@@ -1,0 +1,16 @@
+---
+- name: Create app deploy directory
+  ansible.builtin.file:
+    path: /opt/medishop/back
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Write Back environment file
+  ansible.builtin.template:
+    src: back.env.j2
+    dest: /opt/medishop/back/.env
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"

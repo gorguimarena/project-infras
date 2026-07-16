@@ -1,0 +1,138 @@
+name: Deploy MediShop
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/front/**"
+      - "apps/back/**"
+      - ".github/workflows/deploy.yml"
+
+concurrency:
+  group: deploy-medishop
+  cancel-in-progress: false
+
+env:
+  FRONT_IMAGE: ${{ secrets.DOCKER_NAMESPACE }}/medishop-front
+  BACK_IMAGE: ${{ secrets.DOCKER_NAMESPACE }}/medishop-back
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      front: ${{ steps.filter.outputs.front }}
+      back: ${{ steps.filter.outputs.back }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            front:
+              - 'apps/front/**'
+            back:
+              - 'apps/back/**'
+
+  build-front:
+    needs: changes
+    if: needs.changes.outputs.front == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Build and push Front
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/front
+          target: prod
+          push: true
+          tags: |
+            ${{ env.FRONT_IMAGE }}:latest
+            ${{ env.FRONT_IMAGE }}:${{ github.sha }}
+          build-args: |
+            API_URL=http://${{ secrets.BACK_PRIVATE_IP }}:3000
+
+  build-back:
+    needs: changes
+    if: needs.changes.outputs.back == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Build and push Back
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/back
+          target: prod
+          push: true
+          tags: |
+            ${{ env.BACK_IMAGE }}:latest
+            ${{ env.BACK_IMAGE }}:${{ github.sha }}
+
+  deploy-front:
+    needs: [changes, build-front]
+    if: needs.changes.outputs.front == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.FRONT_PUBLIC_IP }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy Front container
+        env:
+          FRONT_IP: ${{ secrets.FRONT_PUBLIC_IP }}
+          IMAGE: ${{ env.FRONT_IMAGE }}:${{ github.sha }}
+        run: |
+          scp -i ~/.ssh/id_rsa scripts/deploy-container.sh ubuntu@"$FRONT_IP":/tmp/deploy-container.sh
+          ssh -i ~/.ssh/id_rsa ubuntu@"$FRONT_IP" bash -s <<EOF
+            set -euo pipefail
+            chmod +x /tmp/deploy-container.sh
+            echo "${{ secrets.DOCKER_TOKEN }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+            /tmp/deploy-container.sh "$IMAGE" medishop-front "3000:3000"
+          EOF
+
+  deploy-back:
+    needs: [changes, build-back]
+    if: needs.changes.outputs.back == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH (bastion = Front)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.FRONT_PUBLIC_IP }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy Back container via ProxyJump
+        env:
+          FRONT_IP: ${{ secrets.FRONT_PUBLIC_IP }}
+          BACK_IP: ${{ secrets.BACK_PRIVATE_IP }}
+          IMAGE: ${{ env.BACK_IMAGE }}:${{ github.sha }}
+        run: |
+          scp -i ~/.ssh/id_rsa -o ProxyJump=ubuntu@"$FRONT_IP" \
+            scripts/deploy-container.sh ubuntu@"$BACK_IP":/tmp/deploy-container.sh
+          ssh -i ~/.ssh/id_rsa -o ProxyJump=ubuntu@"$FRONT_IP" ubuntu@"$BACK_IP" bash -s <<EOF
+            set -euo pipefail
+            chmod +x /tmp/deploy-container.sh
+            echo "${{ secrets.DOCKER_TOKEN }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+            /tmp/deploy-container.sh "$IMAGE" medishop-back "3000:3000" /opt/medishop/back/.env
+          EOF

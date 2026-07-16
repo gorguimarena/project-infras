@@ -1,0 +1,16 @@
+# Généré par scripts/generate-inventory.sh après terraform apply.
+# Remplace les placeholders ou régénère le fichier.
+
+[front]
+FRONT_PUBLIC_IP ansible_host=FRONT_PUBLIC_IP
+
+[back]
+BACK_PRIVATE_IP ansible_host=BACK_PRIVATE_IP ansible_ssh_common_args='-o ProxyJump=ubuntu@FRONT_PUBLIC_IP'
+
+[db]
+DB_PRIVATE_IP ansible_host=DB_PRIVATE_IP ansible_ssh_common_args='-o ProxyJump=ubuntu@FRONT_PUBLIC_IP'
+
+[all:vars]
+ansible_user=ubuntu
+ansible_ssh_private_key_file=../id_rsa_ansible
+ansible_python_interpreter=/usr/bin/python3

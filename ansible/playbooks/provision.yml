@@ -1,0 +1,24 @@
+---
+- name: Provision MediShop servers
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Configure Front (Nginx + Certbot)
+  hosts: front
+  become: true
+  roles:
+    - front
+
+- name: Configure Back
+  hosts: back
+  become: true
+  roles:
+    - back
+
+- name: Configure DB
+  hosts: db
+  become: true
+  roles:
+    - db

@@ -1,0 +1,3 @@
+# Copié sur le Front si tu fournis un fichier domaine custom.
+# Utilisé par le rôle front (template Nginx).
+# Remplace example.com dans group_vars/all.yml (domain_name).

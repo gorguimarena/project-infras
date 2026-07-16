@@ -1,0 +1,30 @@
+# Généré par scripts/generate-inventory.sh après terraform apply
+
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_ssh_private_key_file: ../id_rsa_ansible
+    ansible_python_interpreter: /usr/bin/python3
+    front_bastion_ip: FRONT_PUBLIC_IP
+
+  children:
+    front:
+      hosts:
+        medishop-front:
+          ansible_host: FRONT_PUBLIC_IP
+
+    back:
+      hosts:
+        medishop-back:
+          ansible_host: BACK_PRIVATE_IP
+          ansible_ssh_common_args: >-
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+            -o ProxyCommand="ssh -i ../id_rsa_ansible -o StrictHostKeyChecking=no -W %h:%p ubuntu@FRONT_PUBLIC_IP"
+
+    db:
+      hosts:
+        medishop-db:
+          ansible_host: DB_PRIVATE_IP
+          ansible_ssh_common_args: >-
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+            -o ProxyCommand="ssh -i ../id_rsa_ansible -o StrictHostKeyChecking=no -W %h:%p ubuntu@FRONT_PUBLIC_IP"
