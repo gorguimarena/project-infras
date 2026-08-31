@@ -35,6 +35,22 @@ resource "aws_security_group" "front" {
     cidr_blocks = [var.admin_cidr]
   }
 
+  ingress {
+    description = "Grafana from admin IP only"
+    from_port   = var.grafana_port
+    to_port     = var.grafana_port
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
+  }
+
+  ingress {
+    description = "Prometheus from admin IP only"
+    from_port   = var.prometheus_port
+    to_port     = var.prometheus_port
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
+  }
+
   egress {
     description = "Allow all outbound (apt, docker pull, reach Back)"
     from_port   = 0

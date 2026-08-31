@@ -33,6 +33,18 @@ variable "db_port" {
   description = "Database port (reachable from Back only)"
 }
 
+variable "grafana_port" {
+  type        = number
+  description = "Grafana dashboard port on Front (admin only)"
+  default     = 3001
+}
+
+variable "prometheus_port" {
+  type        = number
+  description = "Prometheus UI port on Front (admin only)"
+  default     = 9090
+}
+
 variable "key_name" {
   type        = string
   description = "Name of the AWS key pair"

@@ -7,6 +7,7 @@ on:
       - "apps/front/**"
       - "apps/back/**"
       - ".github/workflows/deploy.yml"
+      - "sonar-project.properties"
 
 concurrency:
   group: deploy-medishop
@@ -33,8 +34,27 @@ jobs:
             back:
               - 'apps/back/**'
 
-  build-front:
+  sonar:
     needs: changes
+    if: needs.changes.outputs.front == 'true' || needs.changes.outputs.back == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarcloud-github-action@v3.1.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+
+  build-front:
+    needs: [changes, sonar]
     if: needs.changes.outputs.front == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +79,7 @@ jobs:
             API_URL=http://${{ secrets.BACK_PRIVATE_IP }}:3000
 
   build-back:
-    needs: changes
+    needs: [changes, sonar]
     if: needs.changes.outputs.back == 'true'
     runs-on: ubuntu-latest
     steps:

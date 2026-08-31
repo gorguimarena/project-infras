@@ -29,3 +29,10 @@ postgres_image: postgres:16-alpine
 domain_name: "{{ lookup('env', 'DOMAIN_NAME') | default('example.com', true) }}"
 certbot_email: "{{ lookup('env', 'CERTBOT_EMAIL') | default('admin@example.com', true) }}"
 enable_certbot: false
+
+# Monitoring Front (Prometheus + Grafana + node_exporter)
+enable_monitoring: true
+grafana_admin_user: admin
+grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') | default('admin', true) }}"
+grafana_port: 3001
+prometheus_port: 9090

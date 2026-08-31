@@ -18,6 +18,8 @@ module "security" {
   front_https_port = var.front_https_port
   back_app_port    = var.back_app_port
   db_port          = var.db_port
+  grafana_port     = var.grafana_port
+  prometheus_port  = var.prometheus_port
   key_name         = var.key_name
   public_key_path  = var.public_key_path
 }

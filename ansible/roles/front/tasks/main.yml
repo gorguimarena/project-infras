@@ -42,6 +42,49 @@
     group: ubuntu
     mode: "0755"
 
+- name: Create monitoring directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+  loop:
+    - /opt/medishop/monitoring
+    - /opt/medishop/monitoring/grafana/provisioning/datasources
+    - /opt/medishop/monitoring/grafana/provisioning/dashboards/json
+  when: enable_monitoring | default(true) | bool
+
+- name: Copy monitoring stack files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../monitoring/"
+    dest: /opt/medishop/monitoring/
+    owner: ubuntu
+    group: ubuntu
+    mode: preserve
+  when: enable_monitoring | default(true) | bool
+
+- name: Write Grafana environment file
+  ansible.builtin.template:
+    src: monitoring.env.j2
+    dest: /opt/medishop/monitoring/.env
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+  when: enable_monitoring | default(true) | bool
+
+- name: Start Prometheus / Grafana / node-exporter
+  ansible.builtin.command:
+    cmd: docker compose --env-file .env up -d
+    chdir: /opt/medishop/monitoring
+  register: monitoring_up
+  changed_when: >-
+    'Started' in monitoring_up.stdout
+    or 'Created' in monitoring_up.stdout
+    or 'Running' in monitoring_up.stdout
+    or monitoring_up.rc == 0
+  when: enable_monitoring | default(true) | bool
+
 - name: Obtain / renew Let's Encrypt certificate
   ansible.builtin.command:
     cmd: >-

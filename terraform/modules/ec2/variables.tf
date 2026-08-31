@@ -53,3 +53,4 @@ variable "enable_front_eip" {
   description = "Allocate and associate an Elastic IP on Front (optional, costs apply)"
   default     = false
 }
+

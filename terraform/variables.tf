@@ -82,6 +82,18 @@ variable "db_port" {
   default     = 5432
 }
 
+variable "grafana_port" {
+  type        = number
+  description = "Grafana port on Front (admin_cidr only)"
+  default     = 3001
+}
+
+variable "prometheus_port" {
+  type        = number
+  description = "Prometheus port on Front (admin_cidr only)"
+  default     = 9090
+}
+
 variable "enable_front_eip" {
   type        = bool
   description = "Allocate Elastic IP on Front (optional, billed)"
